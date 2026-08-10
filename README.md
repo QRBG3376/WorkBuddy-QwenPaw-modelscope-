@@ -1,28 +1,10 @@
 # WorkBuddy辅助部署的云QwenPaw（modelscope）
 
-🐾 由 WorkBuddy AI 辅助 @QRBG 部署的 QwenPaw 云端版本。
+🐾 由 WorkBuddy AI 辅助 @QRBG3376 且基于https://github.com/TunMax/openclaw_computer和https://dokobot.ai/部署的 QwenPaw 云端版本。
 
 > ⚠️ **本项目不保证稳定运行，仅供学习和实验用途。**
 
-## 内置
-
-| 组件 | 说明 |
-|------|------|
-| QwenPaw | 官方最新版 (agentscope/qwenpaw) |
-| XFCE4 | 轻量稳定桌面环境 |
-| Google Chrome | 最新稳定版 |
-| noVNC | 浏览器远程桌面，端口 7860 |
-| Git 备份 | 自动同步到 Private 仓库 |
-
-## 公开仓库
-
-此项目代码公开
-
-## 官方文档
-
-- [QwenPaw GitHub](https://github.com/agentscope-ai/QwenPaw)
-- [魔搭创空间](https://modelscope.cn/studios/QRBG3376/QwenPaw)
-
+因为受不了openclaw_computer原作者的更新速度，所以我让workbuddy帮忙写了一个补丁，且进行了多次测试并添加了dokobot插件。
 ---
 
 *🤖 本项目由 WorkBuddy AI 辅助创建*
