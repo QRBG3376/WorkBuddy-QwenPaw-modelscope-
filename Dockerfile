@@ -12,7 +12,7 @@
 FROM ghcr.io/tunmax/openclaw_computer:qwenpaw_latest
 
 LABEL maintainer="QRBG"
-LABEL description="QwenPaw 最新版 + 桌面 + Chrome + DokoBot + noVNC + Git 远程备份"
+LABEL description="QwenPaw 最新版 + 桌面 + Chrome + DokoBot + noVNC"
 LABEL deploy-version="3.1.0"
 LABEL ai-assisted="true"
 LABEL repo="https://github.com/QRBG3376/WorkBuddy-QwenPaw-modelscope-"
@@ -44,10 +44,10 @@ RUN curl -fsSL https://qwenpaw.agentscope.io/install.sh | bash
 ENV PATH="/root/.local/bin:$PATH"
 
 # ============================================================
-# 3. 安装 Git (远程备份用)
+# 3. 安装 rsync (Chrome 配置修复用)
 # ============================================================
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends git rsync && \
+    apt-get install -y --no-install-recommends rsync && \
     rm -rf /var/lib/apt/lists/*
 
 # ============================================================
@@ -63,11 +63,13 @@ RUN npm i -g @dokobot/cli@latest --registry=https://registry.npmmirror.com && \
 #    /usr/share/google-chrome/extensions/<ID>.json
 #    指定 external_crx 路径 + external_version
 #    Chrome 启动时自动安装，无需改 Secure Preferences
+#    下载使用 --fail --retry 3，失败即中止构建
 # ============================================================
 RUN mkdir -p /opt/chrome-extensions /usr/share/google-chrome/extensions && \
-    curl -sL --connect-timeout 15 --max-time 120 \
+    curl -fsSL --retry 3 --connect-timeout 15 --max-time 120 \
         -o /opt/chrome-extensions/dokobot.crx \
         "https://c2.crxsoso.com/crx/blobs/AUU14H_LsuYzZ_rjIWdgSy8k5gcv0FHVcW-dh3PKwFfDFh2Oi7vPULKDxF04EyBc_2DJqW7meViUkvlV09fqbbcDS6rb5G0ssWXpTgAQOblDZJjAPqh4aKpkZX4LxusH6joAxlKa5fMZiK-sCjnEtIb7punEFOcsr7dK/DLBIIGCHKPMPIJAHMLOFLEEEMIOMANEO_0_3_1_0.crx" && \
+    test -s /opt/chrome-extensions/dokobot.crx && \
     echo '{"external_crx":"/opt/chrome-extensions/dokobot.crx","external_version":"0.3.1"}' \
         > /usr/share/google-chrome/extensions/dlbiigchkpmpijahmlofleeemiomaneo.json && \
     chmod 644 /usr/share/google-chrome/extensions/dlbiigchkpmpijahmlofleeemiomaneo.json && \
@@ -87,12 +89,8 @@ RUN mkdir -p /root/bz-startup && \
     echo '#!/bin/bash' > /root/bz-startup/main.sh && \
     echo '# WorkBuddy 增强脚本 (自动生成)' >> /root/bz-startup/main.sh && \
     echo '' >> /root/bz-startup/main.sh && \
-    echo '# 修复 Chrome 个人资料错误 (SingletionLock/Local State)' >> /root/bz-startup/main.sh && \
+    echo '# 修复 Chrome 个人资料错误 (SingletonLock/Local State)' >> /root/bz-startup/main.sh && \
     echo 'bash /opt/qwenpaw-scripts/fix-chrome-profile.sh 2>/dev/null || true' >> /root/bz-startup/main.sh && \
-    echo '' >> /root/bz-startup/main.sh && \
-    echo '# Git 远程备份' >> /root/bz-startup/main.sh && \
-    echo 'bash /opt/qwenpaw-scripts/git-restore.sh 2>/dev/null || true' >> /root/bz-startup/main.sh && \
-    echo 'bash /opt/qwenpaw-scripts/git-backup-daemon.sh 2>/dev/null || true' >> /root/bz-startup/main.sh && \
     chmod +x /root/bz-startup/main.sh
 
 EXPOSE 7860
