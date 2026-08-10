@@ -1,6 +1,6 @@
 # WorkBuddy辅助部署的云QwenPaw（modelscope）
 
-🐾 由 WorkBuddy AI 辅助 @QRBG3376 且基于https://github.com/TunMax/openclaw_computer和https://dokobot.ai/部署的 QwenPaw 云端版本。
+🐾 由 WorkBuddy AI 辅助 @QRBG3376 且基于https://github.com/TunMax/openclaw_computer 和 https://dokobot.ai/ 修复的 QwenPaw 云端版本。
 
 > ⚠️ **本项目不保证稳定运行，仅供学习和实验用途。**
 
