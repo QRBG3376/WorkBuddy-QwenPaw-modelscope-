@@ -2,6 +2,7 @@
 # ============================================================
 # 离线安装 Chrome 扩展
 # 国内无法访问 Chrome Web Store，通过 crxsoso 镜像源下载 CRX
+# 下载使用 --fail --retry 3，解压失败时非零退出
 # ============================================================
 
 EXT_DIR="/opt/chrome-extensions"
@@ -28,18 +29,36 @@ install_extension() {
     fi
 
     echo "[chrome-ext] 下载 $ext_name ..."
-    curl -sL --connect-timeout 15 --max-time 120 -o "$crx_file" "$crx_url" 2>/dev/null
-
-    if [ -s "$crx_file" ]; then
-        echo "[chrome-ext] 解压安装 $ext_name ..."
-        mkdir -p "$ext_path"
-        unzip -o "$crx_file" -d "$ext_path" 2>/dev/null || true
-        echo "[chrome-ext] ✅ $ext_name 安装完成"
-    else
+    if ! curl -fsSL --retry 3 --connect-timeout 15 --max-time 120 -o "$crx_file" "$crx_url"; then
         echo "[chrome-ext] ❌ $ext_name 下载失败"
+        rm -f "$crx_file"
+        return 1
     fi
 
+    if [ ! -s "$crx_file" ]; then
+        echo "[chrome-ext] ❌ $ext_name 下载文件为空"
+        rm -f "$crx_file"
+        return 1
+    fi
+
+    echo "[chrome-ext] 解压安装 $ext_name ..."
+    mkdir -p "$ext_path"
+    if ! unzip -o "$crx_file" -d "$ext_path" 2>/dev/null; then
+        echo "[chrome-ext] ❌ $ext_name 解压失败"
+        rm -rf "$ext_path" "$crx_file"
+        return 1
+    fi
+
+    # 验证 manifest.json 存在
+    if [ ! -f "$ext_path/manifest.json" ]; then
+        echo "[chrome-ext] ❌ $ext_name 缺少 manifest.json，安装无效"
+        rm -rf "$ext_path" "$crx_file"
+        return 1
+    fi
+
+    echo "[chrome-ext] ✅ $ext_name 安装完成"
     rm -f "$crx_file"
+    return 0
 }
 
 # ----------------------------------------------------------
@@ -48,7 +67,8 @@ install_extension() {
 # ----------------------------------------------------------
 DOKOBOT_CRX="https://c2.crxsoso.com/crx/blobs/AUU14H_LsuYzZ_rjIWdgSy8k5gcv0FHVcW-dh3PKwFfDFh2Oi7vPULKDxF04EyBc_2DJqW7meViUkvlV09fqbbcDS6rb5G0ssWXpTgAQOblDZJjAPqh4aKpkZX4LxusH6joAxlKa5fMZiK-sCjnEtIb7punEFOcsr7dK/DLBIIGCHKPMPIJAHMLOFLEEEMIOMANEO_0_3_1_0.crx"
 
-install_extension "dlbiigchkpmpijahmlofleeemiomaneo" "DokoBot" "$DOKOBOT_CRX"
+install_extension "dlbiigchkpmpijahmlofleeemiomaneo" "DokoBot" "$DOKOBOT_CRX" || \
+    echo "[chrome-ext] ⚠️ DokoBot 安装失败，请稍后手动安装"
 
 # ----------------------------------------------------------
 # Chrome 扩展策略（允许离线扩展运行）
