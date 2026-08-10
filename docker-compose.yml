@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+  qwenpaw:
+    build: .
+    image: qwenpaw-desktop:latest
+    container_name: qwenpaw
+    restart: unless-stopped
+
+    ports:
+      - "${NOVNC_PORT:-7860}:7860"
+      # 本地调试时暴露 QwenPaw 控制台
+      # - "8088:8088"
+
+    environment:
+      - TZ=Asia/Shanghai
+      - VNC_RESOLUTION=${VNC_RESOLUTION:-1280x720}
+      - VNC_DEPTH=${VNC_DEPTH:-24}
+      - ROOT_PASSWORD=${ROOT_PASSWORD:-123456}
+      - BACKUP_INTERVAL=${BACKUP_INTERVAL:-0 */6 * * *}
+      - BACKUP_KEEP=${BACKUP_KEEP:-7}
+
+    volumes:
+      - qwenpaw-data:/app/working
+      - qwenpaw-secrets:/app/working.secret
+      - qwenpaw-backups:/app/working.backups
+      - chrome-root-config:/root/.config/google-chrome
+      - chrome-root-cache:/root/.cache/google-chrome
+      - dokobot-bridge:/root/.dokobot
+      - dokobot-npm:/root/.npm
+      # ↑ Chrome 扩展/插件 + DokoBot CLI/bridge 持久化
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - seccomp:unconfined
+    shm_size: "2gb"
+
+volumes:
+  qwenpaw-data:
+    name: qwenpaw-data
+  qwenpaw-secrets:
+    name: qwenpaw-secrets
+  qwenpaw-backups:
+    name: qwenpaw-backups
+  chrome-root-config:
+    name: qwenpaw-chrome-root-config
+  chrome-root-cache:
+    name: qwenpaw-chrome-root-cache
+  dokobot-bridge:
+    name: qwenpaw-dokobot-bridge
+  dokobot-npm:
+    name: qwenpaw-dokobot-npm

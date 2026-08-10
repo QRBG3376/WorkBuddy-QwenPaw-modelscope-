@@ -1,0 +1,9 @@
+# 排除真实 Token 和密钥
+.env
+
+# Docker
+data/
+
+# 系统
+.DS_Store
+Thumbs.db
