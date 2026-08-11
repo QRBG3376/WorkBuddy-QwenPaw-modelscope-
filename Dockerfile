@@ -22,11 +22,13 @@ USER root
 ENV DEBIAN_FRONTEND=noninteractive
 
 # ============================================================
-# 0. 修复 apt 源（基础镜像用清华源，ModelScope 香港构建机 403）
+# 0. 修复 apt 源（基础镜像可能在 /etc/apt/sources.list 或 sources.list.d/*.sources (deb822)）
+#    ModelScope 香港构建机无法访问清华源 (403)，统一替换为阿里云镜像
 # ============================================================
-RUN sed -i 's|http://mirrors.tuna.tsinghua.edu.cn|http://mirrors.aliyun.com|g' /etc/apt/sources.list && \
-    sed -i 's|https://mirrors.tuna.tsinghua.edu.cn|http://mirrors.aliyun.com|g' /etc/apt/sources.list && \
-    rm -f /etc/apt/sources.list.d/*tuna* 2>/dev/null; \
+RUN apt_source_files=$(find /etc/apt -type f \( -name '*.list' -o -name '*.sources' \) 2>/dev/null); \
+    for f in $apt_source_files; do \
+      sed -i 's|mirrors.tuna.tsinghua.edu.cn|mirrors.aliyun.com|g' "$f" 2>/dev/null || true; \
+    done; \
     apt-get update
 
 # ============================================================
