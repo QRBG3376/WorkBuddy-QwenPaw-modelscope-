@@ -84,27 +84,6 @@ Chrome 会自动打开 QwenPaw 控制台（端口 8088），DokoBot 扩展已预
 ### 配置远程备份（废稿）
 我们本来打算要进行搞备份的，但是看到原项目已经有了，且达到了效果，所以我们取消了这个选项（但还是可见）
 
-### 配置 .env 文件（本地部署用）
-
-```bash
-# root 密码
-ROOT_PASSWD=123456
-
-# ModelScope API Key
-MODELSCOPE_API_KEY=your_key_here
-
-# 远程备份（S3 示例）
-# S3_BUCKET=your_bucket
-# S3_KEY_ID=your_key_id
-# S3_ACCESS_KEY=your_access_key
-# S3_ENDPOINT=https://s3.cstcloud.cn
-
-# 纯净启动（不恢复备份）
-# SKIP_RESTORE=1
-```
-
-> ⚠️ `.env` 已在 `.gitignore` 中排除，不会被提交到公开仓库。
-
 ## 🛠️ 常用运维命令
 
 ```bash
