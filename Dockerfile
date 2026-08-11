@@ -60,22 +60,22 @@ RUN npm i -g @dokobot/cli@latest --registry=https://registry.npmmirror.com && \
     npx dokobot install-bridge 2>/dev/null || true
 
 # ============================================================
-# 5. 下载 DokoBot Chrome 扩展 CRX + 注册到 Chrome
+# 5. 安装 DokoBot Chrome 扩展 (使用本地 vendored CRX)
 #    Chrome 官方机制 (Linux only):
 #    /usr/share/google-chrome/extensions/<ID>.json
 #    指定 external_crx 路径 + external_version
 #    Chrome 启动时自动安装，无需改 Secure Preferences
-#    下载使用 --fail --retry 3，失败即中止构建
+#    本地文件由 assets/dokobot-0.3.1.crx 提供，避免第三方
+#    blob URL 过期 / 供应链风险；并校验 SHA256 防篡改
 # ============================================================
-RUN mkdir -p /opt/chrome-extensions /usr/share/google-chrome/extensions && \
-    curl -fsSL --retry 3 --connect-timeout 15 --max-time 120 \
-        -o /opt/chrome-extensions/dokobot.crx \
-        "https://c2.crxsoso.com/crx/blobs/AUU14H_LsuYzZ_rjIWdgSy8k5gcv0FHVcW-dh3PKwFfDFh2Oi7vPULKDxF04EyBc_2DJqW7meViUkvlV09fqbbcDS6rb5G0ssWXpTgAQOblDZJjAPqh4aKpkZX4LxusH6joAxlKa5fMZiK-sCjnEtIb7punEFOcsr7dK/DLBIIGCHKPMPIJAHMLOFLEEEMIOMANEO_0_3_1_0.crx" && \
+COPY assets/dokobot-0.3.1.crx /opt/chrome-extensions/dokobot.crx
+RUN mkdir -p /usr/share/google-chrome/extensions && \
     test -s /opt/chrome-extensions/dokobot.crx && \
+    echo "680535ebfcd4fac69ad6d7f367d5d2eb7e90b9d12d54f2dd24ab1dbb0eeeb7ec  /opt/chrome-extensions/dokobot.crx" | sha256sum -c - && \
     echo '{"external_crx":"/opt/chrome-extensions/dokobot.crx","external_version":"0.3.1"}' \
         > /usr/share/google-chrome/extensions/dlbiigchkpmpijahmlofleeemiomaneo.json && \
     chmod 644 /usr/share/google-chrome/extensions/dlbiigchkpmpijahmlofleeemiomaneo.json && \
-    echo "DokoBot CRX downloaded + Chrome external extension registered"
+    echo "DokoBot CRX installed (local) + Chrome external extension registered"
 
 # ============================================================
 # 6. 复制增强脚本
