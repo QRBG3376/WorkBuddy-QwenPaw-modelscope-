@@ -1,7 +1,7 @@
 ##############################################################
 # WorkBuddy-QwenPaw-modelscope-
 # 在 openclaw_computer 上打的旧版本补丁
-# 叠加: QwenPaw 最新版 + Chrome 最新版 + DokoBot
+# 叠加: QwenPaw 最新版 + Chrome 固定版(151.0.7922.108-1) + DokoBot
 #
 # 公开仓库: https://github.com/QRBG3376/WorkBuddy-QwenPaw-modelscope-
 # 备份仓库: QRBG3376/QwenPaw-backup (Private)
@@ -13,7 +13,7 @@ FROM ghcr.io/tunmax/openclaw_computer:qwenpaw_latest
 
 LABEL maintainer="QRBG"
 LABEL description="QwenPaw 最新版 + 桌面 + Chrome + DokoBot + noVNC"
-LABEL deploy-version="3.1.0"
+LABEL deploy-version="1.0.0-rc2"
 LABEL ai-assisted="true"
 LABEL repo="https://github.com/QRBG3376/WorkBuddy-QwenPaw-modelscope-"
 LABEL based-on="ghcr.io/tunmax/openclaw_computer:qwenpaw_latest"
@@ -30,9 +30,11 @@ RUN sed -i 's|http://mirrors.tuna.tsinghua.edu.cn|http://mirrors.aliyun.com|g' /
     apt-get update
 
 # ============================================================
-# 1. 升级 Google Chrome 到最新稳定版
+# 1. 升级 Google Chrome 到固定版本 (151.0.7922.108-1)
+#    使用 apt 仓库 pool 中的具体版本 deb，保证构建可复现
 # ============================================================
-RUN wget -q -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && \
+ARG CHROME_VERSION=151.0.7922.108-1
+RUN wget -q -O /tmp/chrome.deb "https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_${CHROME_VERSION}_amd64.deb" && \
     apt-get install -y /tmp/chrome.deb || apt-get install -yf && \
     rm -f /tmp/chrome.deb && \
     rm -rf /var/lib/apt/lists/*

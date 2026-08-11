@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# QwenPaw 容器入口 (云部署包 v2.3.2)
+# QwenPaw 容器入口 (云部署包 1.0.0-rc2)
 # 启动: Xvfb → XFCE4 → x11vnc → noVNC → QwenPaw
 # ============================================================
 
@@ -112,7 +112,7 @@ bash "$GIT_BACKUP_SCRIPT" 2>/dev/null || true
 # ============================================================
 echo ""
 echo "============================================"
-echo "  QwenPaw 云部署包 v2.3.0"
+echo "  QwenPaw 云部署包 1.0.0-rc2"
 echo "  QwenPaw 官方版: $(qwenpaw --version 2>/dev/null || echo 'unknown')"
 echo "  XFCE4 桌面"
 echo "  noVNC: http://0.0.0.0:7860/vnc.html"
