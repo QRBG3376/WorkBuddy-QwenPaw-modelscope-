@@ -13,7 +13,7 @@ FROM ghcr.io/tunmax/openclaw_computer:qwenpaw_latest
 
 LABEL maintainer="QRBG"
 LABEL description="QwenPaw 最新版 + 桌面 + Chrome + DokoBot + noVNC"
-LABEL deploy-version="1.0.0-rc3"
+LABEL deploy-version="1.0.0-rc4"
 LABEL ai-assisted="true"
 LABEL repo="https://github.com/QRBG3376/WorkBuddy-QwenPaw-modelscope-"
 LABEL based-on="ghcr.io/tunmax/openclaw_computer:qwenpaw_latest"
@@ -57,11 +57,16 @@ RUN apt-get update && \
 # ============================================================
 # 4. 安装 DokoBot 核心 (CLI + Native Bridge)
 #    这是 OpenClaw 连接浏览器所必需 (skill metadata: openclaw.requires.bins=["dokobot"])
-#    注意: 不能用 || true 掩盖 npm 安装失败，否则二进制未装而构建"成功"，
-#    导致容器里缺少 dokobot 命令、OpenClaw 连不上浏览器。
-#    使用 npmmirror 国内镜像源；装完校验 dokobot --version。
+#    注意:
+#    - 不能用 || true 掩盖 npm 安装失败，否则二进制未装而构建"成功"
+#    - 基础镜像的 node 安装方式非标准，npm -g 默认 prefix 的 bin 目录可能不在
+#      PATH 上。rc3 在香港构建机上实测报: /bin/sh: 1: dokobot: not found (exit 127)
+#      npm 实际已装成功(added 38 packages)，但二进制不在 PATH → OpenClaw 仍找不到。
+#      因此用 --prefix /usr/local 强制装到 /usr/local/bin (一定在 PATH 上)，
+#      构建期校验 dokobot --version，运行时 OpenClaw 也能直接调用 dokobot。
+#    使用 npmmirror 国内镜像源。
 # ============================================================
-RUN npm i -g @dokobot/cli --registry=https://registry.npmmirror.com && \
+RUN npm i -g --prefix /usr/local @dokobot/cli --registry=https://registry.npmmirror.com && \
     dokobot install-bridge </dev/null 2>/dev/null || true && \
     dokobot --version && \
     echo "DokoBot CLI + bridge installed: $(dokobot --version)"
