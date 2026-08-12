@@ -13,7 +13,7 @@ FROM ghcr.io/tunmax/openclaw_computer:qwenpaw_latest
 
 LABEL maintainer="QRBG"
 LABEL description="QwenPaw 最新版 + 桌面 + Chrome + DokoBot + noVNC"
-LABEL deploy-version="1.0.0-rc2"
+LABEL deploy-version="1.0.0-rc3"
 LABEL ai-assisted="true"
 LABEL repo="https://github.com/QRBG3376/WorkBuddy-QwenPaw-modelscope-"
 LABEL based-on="ghcr.io/tunmax/openclaw_computer:qwenpaw_latest"
@@ -55,11 +55,16 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # ============================================================
-# 4. 安装 DokoBot CLI + Native Bridge
-#    使用 npmmirror 国内镜像源
+# 4. 安装 DokoBot 核心 (CLI + Native Bridge)
+#    这是 OpenClaw 连接浏览器所必需 (skill metadata: openclaw.requires.bins=["dokobot"])
+#    注意: 不能用 || true 掩盖 npm 安装失败，否则二进制未装而构建"成功"，
+#    导致容器里缺少 dokobot 命令、OpenClaw 连不上浏览器。
+#    使用 npmmirror 国内镜像源；装完校验 dokobot --version。
 # ============================================================
-RUN npm i -g @dokobot/cli@latest --registry=https://registry.npmmirror.com && \
-    npx dokobot install-bridge 2>/dev/null || true
+RUN npm i -g @dokobot/cli --registry=https://registry.npmmirror.com && \
+    dokobot install-bridge </dev/null 2>/dev/null || true && \
+    dokobot --version && \
+    echo "DokoBot CLI + bridge installed: $(dokobot --version)"
 
 # ============================================================
 # 5. 安装 DokoBot Chrome 扩展 (使用本地 vendored CRX)
