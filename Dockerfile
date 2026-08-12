@@ -13,7 +13,7 @@ FROM ghcr.io/tunmax/openclaw_computer:qwenpaw_latest
 
 LABEL maintainer="QRBG"
 LABEL description="QwenPaw 最新版 + 桌面 + Chrome + DokoBot + noVNC"
-LABEL deploy-version="1.0.0-rc5"
+LABEL deploy-version="1.0.0-rc3"
 LABEL ai-assisted="true"
 LABEL repo="https://github.com/QRBG3376/WorkBuddy-QwenPaw-modelscope-"
 LABEL based-on="ghcr.io/tunmax/openclaw_computer:qwenpaw_latest"
@@ -105,24 +105,31 @@ RUN mkdir -p /root/bz-startup && \
     echo '' >> /root/bz-startup/main.sh && \
     echo '# 修复 Chrome 个人资料错误 (SingletonLock/Local State)' >> /root/bz-startup/main.sh && \
     echo 'bash /opt/qwenpaw-scripts/fix-chrome-profile.sh 2>/dev/null || true' >> /root/bz-startup/main.sh && \
+    echo '# 运行时用官方命令正式注册 DokoBot skill (dokobot install-skill, 需 bridge 就绪)' >> /root/bz-startup/main.sh && \
+    echo 'bash /opt/qwenpaw-scripts/install-doko-skills.sh >/var/log/doko-install.log 2>&1 &' >> /root/bz-startup/main.sh && \
     chmod +x /root/bz-startup/main.sh
 
 # ============================================================
-# 8. 注入 DokoBot 系列 skill 到 QwenPaw 运行时 skill_pool
-#    ⚠️ 关键: 之前 rc2~rc4 只装了 @dokobot/cli 二进制和 Chrome 扩展，
-#    但 skill 本体没有进 skill_pool，OpenClaw/QwenPaw 根本不知道要调用 dokobot，
-#    于是表现为 "插件装了跟没装一样"、连不上浏览器。
-#    step4 提供二进制 + step5 提供扩展壳，本步提供真正被加载的 skill 定义，
-#    三者齐备才打通: CLI(命令) + 扩展(浏览器桥) + skill(注入 skill_pool)。
-#    源: ~/.workbuddy/skills/ (vendored 到此构建上下文 doko-skills/)
+# 8. 注入 DokoBot 系列 skill 到 QwenPaw/OpenClaw 加载目录
+#    ⚠️ 关键: 之前 rc2~rc5 只装了 @dokobot/cli 二进制和 Chrome 扩展，
+#    但 skill 本体没有进入运行时加载目录，OpenClaw/QwenPaw 扫描不到，
+#    表现为 "插件装了跟没装一样"、连不上浏览器。
+#    三件套齐备才打通: CLI(命令,step4) + 扩展(浏览器桥,step5) + skill(本步)。
+#    本步把 5 个 skill 同时放进两个候选加载目录:
+#      - /root/qwenpaw/skill_pool/   (QwenPaw 截图里看到的目录)
+#      - /root/.openclaw/skills/      (dokobot install-skill --agent openclaw 的官方目标)
+#    源: ~/.workbuddy/skills/ (vendored 到构建上下文 doko-skills/)，
+#    同时保留一份到 /opt/doko-skills-vendored 供运行时兜底拷贝。
 # ============================================================
-COPY doko-skills/dokobot /root/qwenpaw/skill_pool/dokobot
-COPY doko-skills/doko-search /root/qwenpaw/skill_pool/doko-search
-COPY doko-skills/doko-research /root/qwenpaw/skill_pool/doko-research
-COPY doko-skills/doko-summarize /root/qwenpaw/skill_pool/doko-summarize
-COPY doko-skills/doko-translate /root/qwenpaw/skill_pool/doko-translate
-RUN echo "DokoBot skills injected into /root/qwenpaw/skill_pool:" && \
-    ls -1 /root/qwenpaw/skill_pool/ | grep -E '^doko' || true
+COPY doko-skills/ /opt/doko-skills-vendored/
+RUN mkdir -p /root/qwenpaw/skill_pool /root/.openclaw/skills && \
+    for s in dokobot doko-search doko-research doko-summarize doko-translate; do \
+      cp -r /opt/doko-skills-vendored/$s /root/qwenpaw/skill_pool/$s && \
+      cp -r /opt/doko-skills-vendored/$s /root/.openclaw/skills/$s ; \
+    done && \
+    echo "DokoBot skills injected into load dirs:" && \
+    ( ls -1 /root/qwenpaw/skill_pool/ | grep -E '^doko' ) && \
+    ( ls -1 /root/.openclaw/skills/ | grep -E '^doko' )
 
 EXPOSE 7860
 
