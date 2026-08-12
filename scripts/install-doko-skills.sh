@@ -1,69 +1,55 @@
 #!/bin/bash
-# 运行时注册 DokoBot 系列 skill 到 QwenPaw / OpenClaw 所有候选加载目录。
+# 运行时确保 QwenPaw skill_pool 内含完整的 DokoBot 系列 skill（仅 QwenPaw，不含 OpenClaw）。
 #
-# 关键背景:
-# - QwenPaw agent 实际从 workspaces/{agent_id}/skills/ 加载 skill，而该目录是
-#   agent 初始化(容器启动后)才被创建的，不是构建期就存在。
-# - 因此本脚本的注入必须「立即注入一次 + 后台周期性重试」，才能覆盖晚于脚本
-#   启动才创建的 workspace 目录，规避 "拷贝晚于 agent 扫描 skills" 的竞态。
-# - 备选目录(同样注入, 保证 QwenPaw 至少扫到一个):
-#     /root/qwenpaw/skill_pool   (全局池子)
-#     /root/.openclaw/skills     (dokobot install-skill --agent openclaw 默认目标)
-#     /root/.qwenpaw/**/skills   (QwenPaw HOME 下)
-#     /root/qwenpaw/workspaces/*/skills  (agent 真正加载处)
+# 关键事实（来自老大技能池验证）:
+# - QwenPaw 通过 /root/qwenpaw/skill_pool/skill.json 的 skills 清单加载技能；
+#   仅把 SKILL.md 放进子目录、没在清单登记，agent 扫不到 → "装了跟没装一样"。
+# - 每次开机都会从持久化卷 /mnt/workspace/root 恢复历史配置，可能把注入的 doko 冲掉。
 #
-# 本脚本由 /root/bz-startup/main.sh 以 `&` 后台方式拉起，故内部阻塞不影响容器启动。
+# 本脚本应对策略（重启-proof）:
+# 1) 立即把 5 个 doko 的 SKILL.md 和 skill.json 登记补齐；
+# 2) 同时写回持久化卷源 /mnt/workspace/root/qwenpaw/skill_pool，
+#    这样下次开机恢复时卷里已带 doko，恢复完仍然是满的；
+# 3) 守护循环每 60s 再检查补回，兜底任何晚于本脚本的恢复覆盖。
+#
+# 由 /root/bz-startup/main.sh 以 `&` 后台拉起（不阻塞容器启动）。
 
 set -u
 export PATH="/usr/local/bin:$PATH"
 
 VENDORED=/opt/doko-skills-vendored
-STATIC_TARGETS="/root/qwenpaw/skill_pool /root/.openclaw/skills"
-IDS="173023672318164992 173023680392200192 173023701535686656 173023722402349056 173023743399034880"
+POOL=/root/qwenpaw/skill_pool
+MERGER=/opt/qwenpaw-scripts/merge-doko-manifest.js
+NAMES="dokobot doko-search doko-research doko-summarize doko-translate"
+VOL_SRC=/mnt/workspace/root/qwenpaw/skill_pool
 
-# 把 vendored 副本注入所有当前存在的候选 skills 目录
-inject_vendored() {
-  local targets="$STATIC_TARGETS"
-  # 动态发现所有 workspace 的 skills 目录 (agent_id 不固定, 用 find)
-  targets="$targets $(find /root/qwenpaw/workspaces -maxdepth 4 -type d -name skills 2>/dev/null)"
-  # 兜底: QwenPaw HOME (~/.qwenpaw) 下也可能有 skills 目录
-  targets="$targets $(find /root/.qwenpaw -maxdepth 6 -type d -name skills 2>/dev/null)"
-  for d in "$VENDORED"/*/; do
-    [ -f "$d/SKILL.md" ] || continue
-    local b; b=$(basename "$d")
-    for t in $targets; do
-      [ -n "$t" ] || continue
-      mkdir -p "$t"
-      cp -rf "$d" "$t/$b"
-    done
-    echo "$(date +%T) ensured vendored skill $b"
+ensure_once() {
+  # 1) 容器内 skill_pool
+  mkdir -p "$POOL"
+  for s in $NAMES; do
+    [ -d "$VENDORED/$s" ] || continue
+    mkdir -p "$POOL/$s"
+    cp -rf "$VENDORED/$s/." "$POOL/$s/"
   done
+  node "$MERGER" "$POOL" 2>/dev/null || echo "$(date +%T) WARN merge failed for $POOL"
+
+  # 2) 写回持久化卷源，使后续恢复也带 doko
+  if [ -d "$VOL_SRC" ]; then
+    for s in $NAMES; do
+      [ -d "$VENDORED/$s" ] || continue
+      mkdir -p "$VOL_SRC/$s"
+      cp -rf "$VENDORED/$s/." "$VOL_SRC/$s/"
+    done
+    node "$MERGER" "$VOL_SRC" 2>/dev/null || echo "$(date +%T) WARN merge failed for $VOL_SRC"
+  fi
 }
 
-# ── 立即注入一次 (秒级, 先于 agent 扫描) ──
-inject_vendored
+# 立即补齐一次（秒级，先于 agent 扫描 / 恢复覆盖）
+ensure_once
+echo "$(date +%T) doko skills ensured (initial)"
 
-# ── 后台周期性重试: 每 30s 注入一次, 最多 10 次(覆盖约 5 分钟内才创建的 workspace) ──
-( for i in $(seq 1 10); do
-    sleep 30
-    inject_vendored
-  done ) &
-
-# ── 官方命令正式注册 (需 bridge 就绪才成功; 失败忽略, 兜底副本已在位) ──
-for id in $IDS; do
-  ok=0
-  for attempt in $(seq 1 30); do
-    if dokobot install-skill --id "$id" --agent openclaw >/dev/null 2>&1; then
-      ok=1
-      echo "$(date +%T) install-skill ok: $id (attempt $attempt)"
-      break
-    fi
-    sleep 10
-  done
-  if [ "$ok" -eq 0 ]; then
-    echo "$(date +%T) WARN: dokobot install-skill failed for $id (no bridge / no API key); vendored fallback in place"
-  fi
+# 守护循环：应对开机持久化恢复覆盖（前台阻塞；main.sh 以 & 拉起，故不阻塞容器）
+while true; do
+  sleep 60
+  ensure_once
 done
-
-wait
-echo "$(date +%T) dokobot skill registration done"

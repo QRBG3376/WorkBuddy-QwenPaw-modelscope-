@@ -105,31 +105,30 @@ RUN mkdir -p /root/bz-startup && \
     echo '' >> /root/bz-startup/main.sh && \
     echo '# 修复 Chrome 个人资料错误 (SingletonLock/Local State)' >> /root/bz-startup/main.sh && \
     echo 'bash /opt/qwenpaw-scripts/fix-chrome-profile.sh 2>/dev/null || true' >> /root/bz-startup/main.sh && \
-    echo '# 运行时用官方命令正式注册 DokoBot skill (dokobot install-skill, 需 bridge 就绪)' >> /root/bz-startup/main.sh && \
+    echo '# 运行时确保 QwenPaw skill_pool 含完整 DokoBot 系列 skill (含 skill.json 登记, 重启-proof)' >> /root/bz-startup/main.sh && \
     echo 'bash /opt/qwenpaw-scripts/install-doko-skills.sh >/var/log/doko-install.log 2>&1 &' >> /root/bz-startup/main.sh && \
     chmod +x /root/bz-startup/main.sh
 
 # ============================================================
-# 8. 注入 DokoBot 系列 skill 到 QwenPaw/OpenClaw 加载目录
-#    ⚠️ 关键: 之前 rc2~rc5 只装了 @dokobot/cli 二进制和 Chrome 扩展，
-#    但 skill 本体没有进入运行时加载目录，OpenClaw/QwenPaw 扫描不到，
-#    表现为 "插件装了跟没装一样"、连不上浏览器。
-#    三件套齐备才打通: CLI(命令,step4) + 扩展(浏览器桥,step5) + skill(本步)。
-#    本步把 5 个 skill 同时放进两个候选加载目录:
-#      - /root/qwenpaw/skill_pool/   (QwenPaw 截图里看到的目录)
-#      - /root/.openclaw/skills/      (dokobot install-skill --agent openclaw 的官方目标)
-#    源: ~/.workbuddy/skills/ (vendored 到构建上下文 doko-skills/)，
-#    同时保留一份到 /opt/doko-skills-vendored 供运行时兜底拷贝。
+# 8. 注入 DokoBot 系列 skill 到 QwenPaw 技能池 (skill_pool)
+#    ⚠️ 关键: QwenPaw 通过 skill_pool/skill.json 的 skills 清单加载技能，
+#    仅把 SKILL.md 放进子目录而没在清单登记，agent 扫不到
+#    → 表现为 "插件装了跟没装一样"。
+#    因此本步做两件事:
+#      (a) 把 5 个 doko 的 SKILL.md 放进 /root/qwenpaw/skill_pool/<name>/
+#      (b) 把 doko 条目登记进 /root/qwenpaw/skill_pool/skill.json (merge-doko-manifest.js)
+#    OpenClaw 的 .openclaw/skills / dokobot install-skill --agent openclaw 与 QwenPaw 无关，移除。
+#    vendored 副本保留在 /opt/doko-skills-vendored 供运行时守护兜底/重启-proof 使用。
 # ============================================================
 COPY doko-skills/ /opt/doko-skills-vendored/
-RUN mkdir -p /root/qwenpaw/skill_pool /root/.openclaw/skills && \
+RUN mkdir -p /root/qwenpaw/skill_pool && \
     for s in dokobot doko-search doko-research doko-summarize doko-translate; do \
-      cp -r /opt/doko-skills-vendored/$s /root/qwenpaw/skill_pool/$s && \
-      cp -r /opt/doko-skills-vendored/$s /root/.openclaw/skills/$s ; \
+      cp -r /opt/doko-skills-vendored/$s /root/qwenpaw/skill_pool/$s ; \
     done && \
-    echo "DokoBot skills injected into load dirs:" && \
-    ( ls -1 /root/qwenpaw/skill_pool/ | grep -E '^doko' ) && \
-    ( ls -1 /root/.openclaw/skills/ | grep -E '^doko' )
+    node /opt/qwenpaw-scripts/merge-doko-manifest.js /root/qwenpaw/skill_pool && \
+    echo "DokoBot skills + skill.json manifest injected into /root/qwenpaw/skill_pool" && \
+    echo "--- doko entries now in skill.json ---" && \
+    ( grep -E '"doko' /root/qwenpaw/skill_pool/skill.json || true )
 
 EXPOSE 7860
 
