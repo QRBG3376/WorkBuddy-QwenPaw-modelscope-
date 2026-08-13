@@ -4,7 +4,6 @@
 # 叠加: QwenPaw 最新版 + Chrome 最新版 + DokoBot
 #
 # 公开仓库: https://github.com/QRBG3376/WorkBuddy-QwenPaw-modelscope-
-# 备份仓库: QRBG3376/QwenPaw-backup (Private)
 # ⚠️ 本项目不保证稳定运行，仅供学习和实验用途
 # 🤖 由 WorkBuddy AI 辅助创建
 ##############################################################
