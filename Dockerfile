@@ -95,6 +95,9 @@ RUN mkdir -p /root/bz-startup && \
     echo '' >> /root/bz-startup/main.sh && \
     echo '# 修复 Chrome 个人资料错误 (SingletonLock/Local State)' >> /root/bz-startup/main.sh && \
     echo 'bash /opt/qwenpaw-scripts/fix-chrome-profile.sh 2>/dev/null || true' >> /root/bz-startup/main.sh && \
+    echo '' >> /root/bz-startup/main.sh && \
+    echo '# 设置 root 密码 (读取 ROOT_PASSWD 环境变量, 默认 123456)' >> /root/bz-startup/main.sh && \
+    echo 'bash /opt/qwenpaw-scripts/set-root-password.sh 2>/dev/null || true' >> /root/bz-startup/main.sh && \
     chmod +x /root/bz-startup/main.sh
 
 EXPOSE 7860
