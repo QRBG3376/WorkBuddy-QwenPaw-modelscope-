@@ -105,6 +105,9 @@ RUN mkdir -p /root/bz-startup && \
     echo '' >> /root/bz-startup/main.sh && \
     echo '# 修复 Chrome 个人资料错误 (SingletonLock/Local State)' >> /root/bz-startup/main.sh && \
     echo 'bash /opt/qwenpaw-scripts/fix-chrome-profile.sh 2>/dev/null || true' >> /root/bz-startup/main.sh && \
+    echo '# 设置 root 密码 (读取 ROOT_PASSWD 环境变量, 默认 123456)' >> /root/bz-startup/main.sh && \
+    echo 'bash /opt/qwenpaw-scripts/set-root-password.sh 2>/dev/null || true' >> /root/bz-startup/main.sh && \
+
     echo '# 运行时确保 QwenPaw skill_pool 含完整 DokoBot 系列 skill (含 skill.json 登记, 重启-proof)' >> /root/bz-startup/main.sh && \
     echo 'bash /opt/qwenpaw-scripts/install-doko-skills.sh >/var/log/doko-install.log 2>&1 &' >> /root/bz-startup/main.sh && \
     chmod +x /root/bz-startup/main.sh
