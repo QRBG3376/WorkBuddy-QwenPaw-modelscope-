@@ -8,16 +8,8 @@
 
 ---
 
-## 📰 最新消息（2026-08-12）
-
-关于"把 DokoBot 插件烘焙进镜像"这条补丁路线，目前遇到一个**尚未绕过的阻塞点**，记录如下，等后续有思路再继续：
-
-- **QwenPaw 加载技能的机制**：靠 `/root/qwenpaw/skill_pool/skill.json` 这份全局清单登记，光把 `SKILL.md` 丢进子目录、没在 skill.json 登记，agent 一律不认。（已验证：老大的技能池里 5 个 doko 既有 `SKILL.md` 文件、也在 skill.json 登记为 `source:"customized"`。）
-- **启动期会被卷恢复覆盖**：容器每次启动都会从持久化卷 `/mnt/workspace/root` 恢复 `/root/qwenpaw`（含 skill_pool）。我们在构建期注入的 doko 文件 / skill.json 登记，在启动后会被这份旧快照覆盖掉，导致"装了跟没装一样"。
-- **现状**：PATH 修复（`@dokobot/cli` 装到 `/usr/local/bin`）、skill.json 登记逻辑、写回卷源、守护补回都试过，仍绕不开"启动恢复覆盖"这道墙。补丁镜像方案**当前无法可靠地把 DokoBot 装进去**，仓库保留未废弃，待换思路（如手动 zip 导入 skill_pool / 让 DokoBot 进基础镜像）。
-
-> 普通补丁功能（Chrome 扩展持久化、桌面环境、noVNC、备份等）不受影响，照常可用。
-
+## 📰 最新消息（2026-08-13）
+删除一些本项目的隐私内容
 ---
 
 ## 📦 内置组件
