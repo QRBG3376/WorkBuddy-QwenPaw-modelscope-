@@ -13,6 +13,10 @@
 # 3) 守护循环每 60s 再检查补回，兜底任何晚于本脚本的恢复覆盖。
 #
 # 由 /root/bz-startup/main.sh 以 `&` 后台拉起（不阻塞容器启动）。
+#
+# ⚠️ 提示：本脚本只负责把 doko 系列技能登记进 QwenPaw 的 skill_pool，
+#    并不等同于「已在 QwenPaw 内安装/启用技能」。若构建后 DokoBot 仍不可用，
+#    请进入 QwenPaw 控制台手动安装并启用 doko 系列技能。
 
 set -u
 export PATH="/usr/local/bin:$PATH"

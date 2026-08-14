@@ -26,6 +26,8 @@
 
 > **关于备份功能**：本项目最初设计了一套 Git 远程备份方案（定时将配置 push 到 GitHub），但对比后发现上游 openclaw_computer 已内置更完善的备份机制——inotifywait 实时监控 + rsync 即时同步 + S3/WebDAV 远程存储 + E2E 加密，比我们的定时 Git 方案强得多，因此取消了这个设计，直接使用上游方案。
 
+> 📌 **DokoBot 使用提示**：本镜像预装了 DokoBot 的 CLI、Native Bridge 与 Chrome 扩展，构建期也会尝试把 `doko-skills/` 下的技能自动注入到 QwenPaw 的 skill_pool。**但 DokoBot 仍需在 QwenPaw 内安装/启用对应技能后才能正常使用**——由于容器持久化卷在重启时可能覆盖注入结果，若构建后发现 DokoBot 不可用，请进入 QwenPaw 控制台手动安装并启用 doko 系列技能（dokobot / doko-search / doko-research / doko-summarize / doko-translate）。
+
 ## 🚀 使用教程
 
 ### 方式一：ModelScope 创空间部署（推荐）
@@ -65,7 +67,7 @@ docker compose up -d
 | 屏幕左侧工具栏 | 调出剪贴板，输入/粘贴文字后可在容器内粘贴 |
 | root 密码 | 默认 `123456`，可通过 `ROOT_PASSWD` 环境变量修改 |
 
-Chrome 会自动打开 QwenPaw 控制台（端口 8088），DokoBot 扩展已预装，无需额外操作。
+Chrome 会自动打开 QwenPaw 控制台（端口 8088），DokoBot 扩展已预装。**注意**：DokoBot 还需在 QwenPaw 内安装对应技能后才能正常使用（见上方 📌 提示）。
 
 ## 🔧 配置教程
 
