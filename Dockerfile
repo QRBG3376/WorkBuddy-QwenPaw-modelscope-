@@ -41,9 +41,11 @@ RUN wget -q -O /tmp/chrome.deb "https://dl.google.com/linux/chrome/deb/pool/main
     rm -rf /var/lib/apt/lists/*
 
 # ============================================================
-# 2. 升级 QwenPaw 到官方最新版
+# 2. 升级 QwenPaw 到指定版本 (固定版本，保证构建可复现)
+#    最新版本查询: https://pypi.org/pypi/qwenpaw/json
 # ============================================================
-RUN curl -fsSL https://qwenpaw.agentscope.io/install.sh | bash
+ARG QWENPAW_VERSION=2.1.0
+RUN curl -fsSL https://qwenpaw.agentscope.io/install.sh | bash -s -- --version ${QWENPAW_VERSION}
 ENV PATH="/root/.local/bin:$PATH"
 
 # ============================================================
