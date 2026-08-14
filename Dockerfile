@@ -108,31 +108,7 @@ RUN mkdir -p /root/bz-startup && \
     echo 'bash /opt/qwenpaw-scripts/fix-chrome-profile.sh 2>/dev/null || true' >> /root/bz-startup/main.sh && \
     echo '# 设置 root 密码 (读取 ROOT_PASSWD 环境变量, 默认 123456)' >> /root/bz-startup/main.sh && \
     echo 'bash /opt/qwenpaw-scripts/set-root-password.sh 2>/dev/null || true' >> /root/bz-startup/main.sh && \
-
-    echo '# 运行时确保 QwenPaw skill_pool 含完整 DokoBot 系列 skill (含 skill.json 登记, 重启-proof)' >> /root/bz-startup/main.sh && \
-    echo 'bash /opt/qwenpaw-scripts/install-doko-skills.sh >/var/log/doko-install.log 2>&1 &' >> /root/bz-startup/main.sh && \
     chmod +x /root/bz-startup/main.sh
-
-# ============================================================
-# 8. 注入 DokoBot 系列 skill 到 QwenPaw 技能池 (skill_pool)
-#    ⚠️ 关键: QwenPaw 通过 skill_pool/skill.json 的 skills 清单加载技能，
-#    仅把 SKILL.md 放进子目录而没在清单登记，agent 扫不到
-#    → 表现为 "插件装了跟没装一样"。
-#    因此本步做两件事:
-#      (a) 把 5 个 doko 的 SKILL.md 放进 /root/qwenpaw/skill_pool/<name>/
-#      (b) 把 doko 条目登记进 /root/qwenpaw/skill_pool/skill.json (merge-doko-manifest.js)
-#    OpenClaw 的 .openclaw/skills / dokobot install-skill --agent openclaw 与 QwenPaw 无关，移除。
-#    vendored 副本保留在 /opt/doko-skills-vendored 供运行时守护兜底/重启-proof 使用。
-# ============================================================
-COPY doko-skills/ /opt/doko-skills-vendored/
-RUN mkdir -p /root/qwenpaw/skill_pool && \
-    for s in dokobot doko-search doko-research doko-summarize doko-translate; do \
-      cp -r /opt/doko-skills-vendored/$s /root/qwenpaw/skill_pool/$s ; \
-    done && \
-    node /opt/qwenpaw-scripts/merge-doko-manifest.js /root/qwenpaw/skill_pool && \
-    echo "DokoBot skills + skill.json manifest injected into /root/qwenpaw/skill_pool" && \
-    echo "--- doko entries now in skill.json ---" && \
-    ( grep -E '"doko' /root/qwenpaw/skill_pool/skill.json || true )
 
 EXPOSE 7860
 

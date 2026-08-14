@@ -26,7 +26,7 @@
 
 > **关于备份功能**：本项目最初设计了一套 Git 远程备份方案（定时将配置 push 到 GitHub），但对比后发现上游 openclaw_computer 已内置更完善的备份机制——inotifywait 实时监控 + rsync 即时同步 + S3/WebDAV 远程存储 + E2E 加密，比我们的定时 Git 方案强得多，因此取消了这个设计，直接使用上游方案。
 
-> 📌 **DokoBot 使用提示**：本镜像预装了 DokoBot 的 CLI、Native Bridge 与 Chrome 扩展，构建期也会尝试把 `doko-skills/` 下的技能自动注入到 QwenPaw 的 skill_pool。**但 DokoBot 仍需在 QwenPaw 内安装/启用对应技能后才能正常使用**——由于容器持久化卷在重启时可能覆盖注入结果，若构建后发现 DokoBot 不可用，请进入 QwenPaw 控制台手动安装并启用 doko 系列技能（dokobot / doko-search / doko-research / doko-summarize / doko-translate）。
+> 📌 **DokoBot 使用提示**：本镜像**仅安装** DokoBot 的 CLI、Native Bridge（连接桥）与 Chrome 扩展，**不会**自动把 doko 系列技能注入 QwenPaw 的 skill_pool。**DokoBot 仍需在 QwenPaw 内安装/启用对应技能后才能正常使用**——构建完成后请进入 QwenPaw 控制台手动安装并启用 doko 系列技能（dokobot / doko-search / doko-research / doko-summarize / doko-translate）。
 
 ## 🚀 使用教程
 
@@ -146,8 +146,11 @@ QwenPaw/
 ├── .dockerignore           # Docker 构建忽略规则
 └── scripts/
     ├── fix-chrome-profile.sh   # 修复 Chrome 个人资料错误（补丁新增）
-    ├── install-chrome-ext.sh   # 离线安装 Chrome 扩展（补丁新增）
-    └── register-chrome-ext.sh  # 注册 Chrome 扩展（补丁新增）
+    ├── set-root-password.sh    # 设置 root 密码（读取 ROOT_PASSWD 环境变量）
+    ├── auto-backup.sh          # 自动备份（上游增强脚本）
+    ├── git-backup.sh           # Git 备份（上游增强脚本）
+    ├── git-backup-daemon.sh    # Git 备份守护进程（上游增强脚本）
+    └── git-restore.sh          # 从备份恢复（上游增强脚本）
 ```
 
 ## ❓ 常见问题
