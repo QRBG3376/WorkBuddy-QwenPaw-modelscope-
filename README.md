@@ -1,10 +1,10 @@
 # WorkBuddy辅助部署的云QwenPaw（modelscope）
 
-🐾 由 WorkBuddy AI 辅助 @QRBG3376 且基于https://github.com/TunMax/openclaw_computer 和 https://dokobot.ai/ 修复的 QwenPaw 云端版本。
+🐾 由 WorkBuddy AI 辅助 @QRBG3376 且基于https://github.com/TunMax/openclaw_computer 修复的 QwenPaw 云端版本。
 
 > ⚠️ **本项目不保证稳定运行，仅供学习和实验用途。**
 
-因为受不了openclaw_computer原作者的更新速度，所以我让workbuddy帮忙写了一个补丁，且进行了多次测试并添加了dokobot插件。
+因为受不了openclaw_computer原作者的更新速度，所以我让workbuddy帮忙写了一个补丁，且进行了多次测试。
 
 ---
 
@@ -17,9 +17,8 @@
 
 | 组件 | 说明 |
 |------|------|
-| QwenPaw | 官方最新版（构建时一键脚本升级） |
+| QwenPaw | 官方 2.1.0（构建时固定版本安装） |
 | Google Chrome | 最新稳定版 + 扩展持久化 |
-| DokoBot | CLI + Native Bridge + Chrome 扩展（预装） |
 | 桌面环境 | 类 Windows 桌面 + 中文拼音输入法 |
 | noVNC | 浏览器远程桌面，端口 7860 |
 | 远程备份 | 上游内置 S3 / WebDAV（见下方配置教程） |
@@ -65,7 +64,7 @@ docker compose up -d
 | 屏幕左侧工具栏 | 调出剪贴板，输入/粘贴文字后可在容器内粘贴 |
 | root 密码 | 默认 `123456`，可通过 `ROOT_PASSWD` 环境变量修改 |
 
-Chrome 会自动打开 QwenPaw 控制台（端口 8088），DokoBot 扩展已预装，无需额外操作。
+Chrome 会自动打开 QwenPaw 控制台（端口 8088），无需额外操作。
 
 ## 🔧 配置教程
 
@@ -144,8 +143,7 @@ QwenPaw/
 ├── .dockerignore           # Docker 构建忽略规则
 └── scripts/
     ├── fix-chrome-profile.sh   # 修复 Chrome 个人资料错误（补丁新增）
-    ├── install-chrome-ext.sh   # 离线安装 Chrome 扩展（补丁新增）
-    └── register-chrome-ext.sh  # 注册 Chrome 扩展（补丁新增）
+    └── set-root-password.sh    # 设置 root 密码（读取 ROOT_PASSWD，补丁新增）
 ```
 
 ## ❓ 常见问题

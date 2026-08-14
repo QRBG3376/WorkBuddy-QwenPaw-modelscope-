@@ -26,8 +26,6 @@ services:
       - qwenpaw-backups:/app/working.backups
       - chrome-root-config:/root/.config/google-chrome
       - chrome-root-cache:/root/.cache/google-chrome
-      - dokobot-bridge:/root/.dokobot
-      - dokobot-npm:/root/.npm
 
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -46,7 +44,3 @@ volumes:
     name: qwenpaw-chrome-root-config
   chrome-root-cache:
     name: qwenpaw-chrome-root-cache
-  dokobot-bridge:
-    name: qwenpaw-dokobot-bridge
-  dokobot-npm:
-    name: qwenpaw-dokobot-npm
